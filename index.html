@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Quản lý đơn hàng</title>
+
+<style>
+body {
+    background: #1e1e1e;
+    color: #fff;
+    font-family: Arial;
+    margin: 0;
+    padding: 20px;
+}
+
+h1 {
+    margin-bottom: 10px;
+}
+
+#revenue {
+    font-size: 20px;
+    color: #ffcc00;
+    margin-bottom: 20px;
+}
+
+.order {
+    background: #2a2a2a;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+}
+
+.order-header {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.order-item {
+    font-size: 14px;
+    margin-left: 10px;
+}
+
+.total {
+    color: #ffcc00;
+    margin-top: 8px;
+}
+
+button {
+    margin-top: 10px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.working {
+    background: #ff9800;
+}
+
+.done {
+    background: #4caf50;
+    margin-left: 5px;
+}
+
+.clear {
+    background: #f44336;
+    font-size: 16px;
+    padding: 10px 16px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>📋 Quản lý đơn hàng (Realtime)</h1>
+<div id="revenue">💰 Doanh thu: 0đ</div>
+<button class="clear" onclick="clearAll()">🗑️ Clear toàn bộ (có mật khẩu)</button>
+
+<hr><br>
+
+<div id="orders"></div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyBI_a61A_t32oRTOzadnZg3uzy_7LnOYmc",
+  authDomain: "food-a3930.firebaseapp.com",
+  databaseURL: "https://food-a3930-default-rtdb.firebaseio.com",
+  projectId: "food-a3930",
+  storageBucket: "food-a3930.appspot.com",
+  messagingSenderId: "516043865360",
+  appId: "1:516043865360:web:a83307c27bc3a888f9f995"
+};
+
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database();
+
+const ordersDiv = document.getElementById("orders");
+const revenueDiv = document.getElementById("revenue");
+
+// Realtime listener
+db.ref("orders").on("value", snapshot => {
+    ordersDiv.innerHTML = "";
+    let revenue = 0;
+
+    const orders = snapshot.val();
+    if (!orders) {
+        ordersDiv.innerHTML = "<p>Chưa có đơn nào</p>";
+        revenueDiv.innerText = "💰 Doanh thu: 0đ";
+        return;
+    }
+
+    Object.keys(orders).reverse().forEach(id => {
+        const order = orders[id];
+        let itemsHtml = "";
+
+        for (let name in order.items) {
+            itemsHtml += `<div class="order-item">- ${name} x ${order.items[name].qty}</div>`;
+        }
+
+        if (order.total) revenue += order.total;
+
+        ordersDiv.innerHTML += `
+            <div class="order">
+                <div class="order-header">
+                    <span>🖥 ${order.pc} | 🕒 ${order.time}</span>
+                    <span>${order.status || "new"}</span>
+                </div>
+                ${itemsHtml}
+                <div>📝 Ghi chú: ${order.note || "Không có"}</div>
+                <div class="total">Tổng: ${order.total.toLocaleString()}đ</div>
+
+                <button class="working" onclick="setStatus('${id}','working')">Đang làm</button>
+                <button class="done" onclick="setStatus('${id}','done')">Hoàn thành</button>
+            </div>
+        `;
+    });
+
+    revenueDiv.innerText = "💰 Doanh thu: " + revenue.toLocaleString() + "đ";
+});
+
+// Update status
+function setStatus(id, status) {
+    db.ref("orders/" + id).update({ status });
+}
+
+// Clear all orders (PASSWORD PROTECTED)
+function clearAll() {
+    const pass = prompt("Nhập mật khẩu để clear toàn bộ:");
+    if (pass === "tienthanh") {
+        if (confirm("Bạn chắc chắn muốn xóa TẤT CẢ đơn?")) {
+            db.ref("orders").remove();
+            alert("✅ Đã clear toàn bộ đơn");
+        }
+    } else {
+        alert("❌ Sai mật khẩu");
+    }
+}
+</script>
+
+</body>
+</html>
